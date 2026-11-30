@@ -59,6 +59,7 @@ h1{font-size:26px;line-height:1.05}
 .jr-b{background:#E0268F;color:#fff;box-shadow:0 6px 16px #e0268f33}
 .jr-ar{color:#E0268F;font-size:18px;font-weight:700}
 .bdg{display:inline-block;background:var(--acc);color:#fff;border-radius:99px;font-size:10.5px;font-weight:700;padding:1px 6px;margin-left:5px;line-height:1.3}.btn.on .bdg{background:#fff;color:var(--ink)}
+.dpick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 4px}.dpick label{font-size:13px;font-weight:600;color:var(--ink)}.dpick input[type=date]{font:inherit;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
 .hb2{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.hb2>.btn:not(.ib){flex:1 1 150px;justify-content:center}.hb2 .btn:not(.ib){flex:1 1 130px;min-width:0;white-space:nowrap;padding:10px 6px;font-size:12.5px;text-align:center}.hb2 .btn .ic{margin-right:4px}.hb2 .btn.ib{flex:none;padding:10px 11px}
 @media(max-width:620px){.jr{padding:24px 20px 22px;border-radius:22px;flex-direction:column;align-items:flex-start;gap:18px}.jr-img{width:150px;height:150px;align-self:center}}
 @media(max-width:620px){.mc .h.cl{font-size:7.2px;letter-spacing:-.25px;margin:0 -2px}.mc .h.cl .sh{display:none}.card{padding:14px 12px}}
@@ -329,6 +330,7 @@ function resolveNames(){
   ids.forEach(i=>NAMES[i]='');
   usrR.profiles(ids).then(m=>{ids.forEach(i=>{NAMES[i]=(m&&m[i]&&m[i].name)||''});render()}).catch(()=>{});
 }
+let bkDate='',bkMore=false;
 let wdi=null,CHG=null,LIVE=[],PED=[],DEC={},dbR=null,isOwner=false,canWrite=null,myUid=null;
 const OKD=/^\d{4}-\d{2}-\d{2}$/,stE=i=>i===N?'18:00':st(i);
 function cleanPed(id,o){
@@ -387,10 +389,11 @@ function nowStatus(){
 }
 
 /* ---------- janelas livres ---------- */
-function windows(max){
+function windows(max,only,span){
   const out=[],now=new Date();let d=new Date();d.setHours(0,0,0,0);
-  const need=durM/30;
-  for(let n=0;n<28&&out.length<max;n++,d=addD(d,1)){
+  if(only)d=pk(only);
+  const need=durM/30,lim=only?1:(span||28);
+  for(let n=0;n<lim&&out.length<max;n++,d=addD(d,1)){
     if(isWE(d))continue;
     const isToday=key(d)===key(now);
     const minI=isToday?Math.max(0,Math.ceil((now.getHours()*60+now.getMinutes()-H0*60)/30)):0;
@@ -594,11 +597,15 @@ function bookModal(k,s0,e0){
   <div style="text-align:right;margin-top:10px"><button class="btn" data-a="closeM">Fechar</button></div></div></div>`;
 }
 function bookView(){
-  const w=windows(8);
+  const tk=key(new Date()),mx=key(addD(new Date(),365));
+  const w=bkDate?windows(60,bkDate):windows(bkMore?80:8,'',bkMore?120:28);
+  let dd='';if(bkDate){const x=pk(bkDate);dd=`${DS[x.getDay()]} ${dm(x)}`}
+  const vazio=bkDate?`<div class="sub">Não tem horário livre desse tamanho em <b>${dd}</b> (pode ser fim de semana, feriado, fechamento ou agenda cheia). Tente outra duração ou outra data.</div>`:'<div class="sub">Nenhuma janela desse tamanho nas próximas semanas.</div>';
+  const pick=`<div class="dpick"><label for="bk-date">Outra data</label><input type="date" id="bk-date" value="${bkDate}" min="${tk}" max="${mx}">${bkDate?'<button class="btn" data-a="bkclear">Voltar às próximas</button>':''}</div>`;
   return `<div class="row"><div class="card grow"><h3 class="disp" style="font-size:20px">Bora marcar uma conversa?</h3><div class="sub">Escolha quanto tempo precisa e veja onde dá pra encaixar.</div>
   <div class="durs">${[30,60,90,120].map(m=>`<button class="dur ${durM===m?'on':''}" data-a="dur" data-m="${m}">${durLabel(m)}</button>`).join('')}</div>
   <div class="sub" style="margin-top:8px">Toque num horário livre para pedir.</div>
-  ${w.length?groupWins(w):'<div class="sub">Nenhuma janela desse tamanho nas próximas semanas.</div>'}${reqList()}</div>
+  ${pick}${w.length?groupWins(w):vazio}${!bkDate&&!bkMore&&w.length>=8?'<button class="btn" data-a="bkmore" style="margin-top:10px">Ver mais datas</button>':''}${reqList()}</div>
   <div class="card side"><h3 class="disp" style="font-size:18px">Mensagem pronta</h3><div class="sub">É só copiar e mandar pro time.</div>
   <div class="msg">${summaryText().replace(/</g,'&lt;')}</div><button class="btn pri" data-a="copyDo" style="width:100%">${ic('copy',15)}Copiar mensagem</button></div></div>${rulesCard()}`;
 }
@@ -693,6 +700,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='theme'){const o=['pro','mkt','claro','escuro'];theme=o[(o.indexOf(theme)+1)%4];applyTheme();try{localStorage.setItem('agenda-tema',theme)}catch(e){}}
   else if(a==='brush'){brush=+t.dataset.v}
   else if(a==='dur'){durM=+t.dataset.m}
+  else if(a==='bkmore'){bkMore=true}
+  else if(a==='bkclear'){bkDate='';bkMore=false}
   else if(a==='slot'){if(edit&&t.classList.contains('hm'))return;showPeek(t);return}
   else if(a==='day'){dayModal(t.dataset.k);return}
   else if(a==='closeM'){closeM();return}
@@ -791,7 +800,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='save'){await save();return}
   render();
 });
-document.addEventListener('change',e=>{if(e.target.id==='cl-n'){const n=Math.max(0,Math.min(10,Math.round(+e.target.value||0)));S.closing.n=n;S.closing.on=n>0;dirty=true;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='bk-date'){bkDate=e.target.value||'';render();return}if(e.target.id==='cl-n'){const n=Math.max(0,Math.min(10,Math.round(+e.target.value||0)));S.closing.n=n;S.closing.on=n>0;dirty=true;render()}});
 function paintAt(el){
   if(!edit||!el||!el.classList||!el.classList.contains('hm'))return;
   const d=+el.dataset.wd,i=+el.dataset.i;

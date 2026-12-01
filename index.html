@@ -262,7 +262,7 @@ const holName=d=>holidays(d.getFullYear())[key(d)]||null;
 
 function defState(){
   const w={};for(let d=1;d<=5;d++)w[d]=Array(N).fill(0);
-  return {sample:true,week:w,events:[{id:'e1',date:'2026-11-19',s:12,e:14,title:'Alinhamento de projeto FloraLog',lvl:2},{id:'e2',date:'2026-12-17',s:7,e:9,title:'Dentista',lvl:2},{id:'e3',date:'2026-11-18',s:4,e:7,title:'Médico',lvl:2}],closing:{on:true,n:5},rec:[{id:'r1',title:'Alinhamento Phytoderm',s:4,e:5,days:[1,2,3,4,5],lvl:2},{id:'r2',title:'Alinhamento de projeto FloraLog',s:17,e:19,days:[4],lvl:2,skip:['2026-11-19']},{id:'r3',title:'Análise / corte de pedidos',s:14,e:17,days:[1,2,3,4,5],lvl:2},{id:'r4',title:'Almoço (flexível)',s:9,e:11,days:[1,2,3,4,5],lvl:1}]};
+  return {sample:true,week:w,events:[{id:'e1',date:'2026-11-19',s:12,e:14,title:'Alinhamento de projeto FloraLog',lvl:2},{id:'e2',date:'2026-12-17',s:7,e:9,title:'Dentista',lvl:2},{id:'e3',date:'2026-11-18',s:4,e:7,title:'Médico',lvl:2}],closing:{on:true,n:5},rec:[{id:'r1',title:'Alinhamento Phytoderm',s:4,e:5,days:[1,2,3,4,5],lvl:2,until:'2026-12-31'},{id:'r2',title:'Alinhamento de projeto FloraLog',s:17,e:19,days:[4],lvl:2,skip:['2026-11-19'],until:'2026-12-31'},{id:'r3',title:'Análise / corte de pedidos',s:14,e:17,days:[1,2,3,4,5],lvl:2,until:'2026-12-31'},{id:'r4',title:'Almoço (flexível)',s:9,e:11,days:[1,2,3,4,5],lvl:1,until:'2026-12-31'}]};
 }
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S;
@@ -348,7 +348,7 @@ cm.setDate(1);
 const CLOSE_FROM={'2026-11':25,'2026-12':20};
 function closeStart(y,m){const last=new Date(y,m+1,0).getDate();return CLOSE_FROM[y+'-'+pad(m+1)]||last-S.closing.n+1}
 function inClosing(d){if(!S.closing.on||!S.closing.n)return false;return d.getDate()>=closeStart(d.getFullYear(),d.getMonth())}
-function recWd(wd,i,k){return S.rec.filter(r=>r.days.includes(wd)&&i>=r.s&&i<r.e&&!(k&&r.skip&&r.skip.includes(k)))}
+function recWd(wd,i,k){return S.rec.filter(r=>r.days.includes(wd)&&i>=r.s&&i<r.e&&!(k&&r.skip&&r.skip.includes(k))&&!(k&&r.until&&k>r.until))}
 function lvl(d,i){
   if(isWE(d)||holName(d)||inClosing(d))return 2;
   let l=S.week[d.getDay()][i];
